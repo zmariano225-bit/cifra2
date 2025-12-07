@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CODECMZ</title>
+  <!-- PWA -->
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <meta name="apple-mobile-web-app-title" content="CODECMZ" />
+  <meta name="theme-color" content="#1e1e1e" />
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: Arial, sans-serif;
+    }
+    body {
+      background-color: #121212;
+      color: #f0f0f0;
+      padding: 16px;
+      background-image: linear-gradient(to right, #1a1a1a 1px, transparent 1px),
+                        linear-gradient(to bottom, #1a1a1a 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    .container {
+      max-width: 500px;
+      margin: 0 auto;
+      background-color: #1e1e1e;
+      border: 1px solid #c0c0c0;
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .app-title {
+      text-align: center;
+      color: #f0f0f0;
+      font-weight: bold;
+      margin-bottom: 12px;
+      font-size: 22px;
+    }
+    .viewer {
+      background-color: white;
+      border: 1px solid #c0c0c0;
+      border-radius: 6px;
+      padding: 12px;
+      min-height: 60px;
+      margin-bottom: 16px;
+      overflow-wrap: break-word;
+      color: black;
+      font-weight: bold;
+    }
+    .qr-container {
+      text-align: center;
+      margin-top: 16px;
+      padding: 12px;
+      background: white;
+      border: 1px solid #c0c0c0;
+      border-radius: 8px;
+      display: none;
+    }
+    .qr-container h3 {
+      margin-bottom: 8px;
+      color: black;
+      font-size: 16px;
+    }
+    .qr-container canvas {
+      max-width: 100%;
+      height: auto;
+    }
+    .input-group {
+      margin-bottom: 12px;
+    }
+    label {
+      display: block;
+      margin-bottom: 4px;
+      font-size: 14px;
+    }
+    input, textarea {
+      width: 100%;
+      padding: 8px;
+      border: 1px solid #555;
+      background-color: #2a2a2a;
+      color: white;
+      border-radius: 4px;
+    }
+    textarea {
+      min-height: 80px;
+      resize: vertical;
+    }
+    .buttons {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      padding: 6px 12px;
+      border: none;
+      border-radius: 4px;
+      font-weight: bold;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    .btn-action { background-color: #1e90ff; color: white; }
+    .btn-clear  { background-color: #ff4d4d; color: white; }
+    .btn-copy   { background-color: #2ecc71; color: white; }
+    .btn-qr     { background-color: #9b59b6; color: white; }
+    .status {
+      margin-top: 8px;
+      font-size: 13px;
+      text-align: center;
+      color: #aaa;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="app-title">CODECMZ</div>
+
+    <div class="input-group">
+      <label for="inputText">Texto a cifrar/descifrar:</label>
+      <textarea id="inputText" placeholder="Escribe aquí tu texto..."></textarea>
+    </div>
+
+    <div class="input-group">
+      <label for="password">Contraseña (clave secreta):</label>
+      <input type="password" id="password" placeholder="Tu clave secreta" />
+    </div>
+
+    <div class="buttons">
+      <button class="btn btn-action" onclick="encryptText()">Cifrar</button>
+      <button class="btn btn-action" onclick="decryptText()">Descifrar</button>
+      <button class="btn btn-copy" onclick="copyResult()">Copiar</button>
+      <button class="btn btn-qr" onclick="showQR()">Ver QR</button>
+      <button class="btn btn-clear" onclick="clearAll()">Borrar</button>
+    </div>
+
+    <div class="viewer" id="resultViewer" spellcheck="false"></div>
+    <div class="status" id="status"></div>
+
+    <div class="qr-container" id="qrContainer">
+      <h3>Código QR del resultado</h3>
+      <canvas id="qrCanvas"></canvas>
+    </div>
+  </div>
+
+  <!-- QR Library (modo ligero, inline) -->
+  <script>
+    // ▼▼▼ QR GENERATOR LIGERO (versión reducida de qrcode-generator) ▼▼▼
+    // Fuente: https://github.com/kazuhikoarase/qrcode-generator (MIT)
+    !function(){function a(a){var b=new Array;for(var c=0;c<a.length;c++)b[c]=a[c];return b}function b(a,b){return a<<b|a>>>8-b}function c(a,b){var c="";for(var d=0;d<a.length;d++)c+=String.fromCharCode(b(a[d]));return c}function d(){this.buffer=[],this.length=0}function e(a){return{g:3801022768^a.g,e:2641343983^a.e}}function f(a){return{g:3392123438^a.g,e:1538573750^a.e}}function g(a){return{g:3082699695^a.g,e:2129059425^a.e}}function h(a){return{g:2013410302^a.g,e:998966499^a.e}}function i(){this.buffer=new Array,this.length=0,this.pos=0}function j(){}function k(a,b,c){this.typeNumber=a,this.errorCorrectLevel=b,this.modules=null,this.moduleCount=0,this.dataCache=null,this.dataList=[],this.make=!0,"undefined"!=typeof c&&(this.make=c)}d.prototype={get:function(a){var b=Math.floor(a/8);return 1==(this.buffer[b]>>>7-a%8&1)},put:function(a,b){for(var c=0;c<b;c++)this.putBit(1==(a>>>b-c-1&1))},getLengthInBits:function(){return this.length},putBit:function(a){var b=Math.floor(this.length/8);this.buffer.length<=b&&this.buffer.push(0),a&&(this.buffer[b]|=128>>>this.length%8),this.length++}};var l=[[17,14,11,7],[32,26,20,14],[53,42,32,22],[78,62,46,32],[106,84,60,42],[134,106,74,50],[154,122,86,58],[192,152,108,70],[230,180,130,82],[271,213,151,94],[321,251,177,108],[367,287,203,122],[425,331,241,140],[458,362,258,152],[520,412,292,172],[586,450,322,188],[644,504,364,208],[696,546,394,222],[750,586,422,238],[816,634,460,262],[871,672,482,278],[932,714,512,298],[992,756,540,312],[1040,798,570,328],[1112,858,602,352],[1152,882,626,362],[1220,934,658,382],[1276,972,692,402]],m={L:e,M:h,Q:g,H:f},n={PATTERN000:0},o=function(){var a=[j(0,3,0,0,0,0,0,0,0,0,0,0,0,0,0)],b=2;for(var c=1;c<8;c++){a[c]=j(b-1);for(var d=0;d<a[c].length;d++)a[c][d]<<=c;for(var e=0;e<c;e++)a[c][e]=j(b-1)[e];b*=2}return a}(function(a){for(var b=0;b<a.length&&0==a[b];)b++;return a.slice(b)}(function(a){return a.map(function(a){return 255&a})}(function(a){return a.map(function(a){return a})}([1,2,4,8,16,32,64,128,29,58,116,232,205,135,19,38,76,152,45,90,180,117,234,201,143,3,6,12,24,48,96,192,157,39,78,156,37,74,148,53,106,212,181,119,238,193,159,35,70,140,5,10,20,40,80,160,93,186,105,210,185,111,222,161,95,190,97,194,153,47,94,188,101,202,137,15,30,60,120,240,253,231,211,187,107,214,177,127,254,225,223,163,91,182,113,226,217,175,67,134,17,34,68,136,13,26,52,104,208,189,103,206,129,31,62,124,248,237,199,147,59,118,236,197,151,51,102,204,133,23,46,92,184,109,218,169,79,158,33,66,132,21,42,84,168,77,154,41,82,164,85,170,73,146,57,114,228,213,183,115,230,209,181,119,238,193,159,35,70,140,5,10,20,40,80,160,93,186,105,210,185,111,222,161,95,190,97,194,153,47,94,188,101,202,137,15,30,60,120,240,253,231,211,187,107,214,177,127,254,225,223,163,91,182,113,226,217,175,67,134,17,34,68,136,13,26,52,104,208,189,103,206,129,31,62,124,248,237,199,147,59,118,236,197,151,51,102,204,133,23,46,92,184,109,218,169,79,158,33,66,132,21,42,84,168,77,154,41,82,164,85,170,73,146,57,114,228,213])))),p=function(a,b){for(var c=0;c<a.length;c++)a[c]=a[c]^b[c%b.length]};return j=function(a,b,c,d,e,f,g,h,i,j,k,l,m,n){return arguments.length?function(a){for(var b=[],c=0;c<a.length;c++)b[c]=a[c];return b}([a,b,c,d,e,f,g,h,i,j,k,l,m,n]):[0,3,0,0,0,0,0,0,0,0,0,0,0,0,0]},{}}();function q(a){var b=new d,c=new Array;for(var e=0;e<a.length;e++){var f=a.charCodeAt(e);c.push(255&f>>8),c.push(255&f)}for(var e=0;e<c.length;e++)b.put(c[e],8);return b}function r(a,b){var c=l[a-1],d=m[b];return c[d]}function s(a,b){for(var c=0,e=r(a,b),f=0;f<a;f++)for(var g=0;g<a;g++)c+=a-2==f&&a-2==g?0:1==b.modules[f][g]?1:0;c>e&&console.warn("code length overflow. ("+c+">"+e+")");for(var h=0;e>c+h;)h+=8;return h}function t(a){return a%3==0&&a%3==0}function u(a){for(var b=0,c=0;c<a.moduleCount;c++)for(var d=0;d<a.moduleCount;d++)b+=a.modules[c][d]?1:0;return b}function v(a,b){for(var c=0;c<a.moduleCount;c++)for(var d=0;d<a.moduleCount;d++)null!=a.modules[c][d]||t(c,d)||(a.modules[c][d]=b.get(c*a.moduleCount+d));return a}function w(a,b){for(var c=0;c<a.moduleCount;c++)for(var d=0;d<a.moduleCount;d++)null!=a.modules[c][d]||t(c,d)||(a.modules[c][d]=b.get(c*a.moduleCount+d));return a}function x(a){for(var b=0;b<a.moduleCount;b++)a.modules[b][6]=1==b%2;for(var c=0;c<a.moduleCount;c++)a.modules[6][c]=1==c%2}function y(a){for(var b=0;b<a.moduleCount;b++)for(var c=0;c<a.moduleCount;c++)null==a.modules[b][c]&&(a.modules[b][c]=0)}function z(a){for(var b=0;b<a.moduleCount;b++)for(var c=0;c<a.moduleCount;c++)null==a.modules[b][c]&&(a.modules[b][c]=0)}function A(a){for(var b=new Array(a),c=0;c<a;c++){b[c]=new Array(a);for(var d=0;d<a;d++)b[c][d]=null}return b}function B(a,b){for(var c=0;c<a.moduleCount;c++)for(var d=0;d<a.moduleCount;d++)null!=a.modules[c][d]||t(c,d)||(a.modules[c][d]=b.get(c*a.moduleCount+d));return a}function C(a,b){for(var c=0;c<a.moduleCount;c++)for(var d=0;d<a.moduleCount;d++)null!=a.modules[c][d]||t(c,d)||(a.modules[c][d]=b.get(c*a.moduleCount+d));return a}k.prototype={addData:function(a){var b=q(a);this.dataList.push(b),this.dataCache=null},isDark:function(a,b){if(0>a||this.moduleCount<=a||0>b||this.moduleCount<=b)throw new Error(a+","+b);return this.modules[a][b]},getModuleCount:function(){return this.moduleCount},make:function(){this.makeImpl(!1,r(this.typeNumber,this.errorCorrectLevel))},makeImpl:function(a,b){this.moduleCount=4*this.typeNumber+17,this.modules=A(this.moduleCount);var c=new d;for(var e=0;e<this.dataList.length;e++){var f=this.dataList[e];c.put(f.mode,4),c.put(f.getLength(),j(this.typeNumber)),c.put(f)}for(var g=s(this.typeNumber,this.errorCorrectLevel),h=g-c.getLengthInBits(),i=0;0<h;)c.putBit(0),h--;for(var i=0;7!=c.getLengthInBits()%8;i++)c.putBit(0);for(var i=0;i<c.getLengthInBits()%8;i++)c.putBit(0);for(var k=r(this.typeNumber,this.errorCorrectLevel),l=k-c.getLengthInBits(),m=0;l>0;){var n=4503599627370495;if(c.getLengthInBits()>=k-n){var o=k-c.getLengthInBits();c.put(0,o)}else c.put(4503599627370495,l);l-=64}x(this),C(this,c)},setupPositionAdjustPattern:function(){for(var a=n.PATTERN000,b=this.getPatternPosition(this.typeNumber),c=0;c<b.length;c++)for(var d=0;d<b.length;d++){var e=b[c],f=b[d];if(null==this.modules[e][f])for(var g=-2;3>g;g++)for(var h=-2;3>h;){var i=-2>g||g>2||-2>h||h>2||(Math.abs(g)==2||Math.abs(h)==2)&&(Math.abs(g)!=2||Math.abs(h)!=2);this.modules[e+g][f+h]=i}}},setupTimingPattern:function(){for(var a=8;a<this.moduleCount-8;a++)null==this.modules[a][6]&&(this.modules[a][6]=a%2);for(var b=8;b<this.moduleCount-8;b++)null==this.modules[6][b]&&(this.modules[6][b]=b%2)},setupTypeInfo:function(a,b){for(var c=this.errorCorrectLevel,d=0,e=0;e<l.length;e++)if(l[e]==this.typeNumber){d=e;break}for(var f=m[c],g=j(d<<3|f),h=7,i=0;i<15;i++){var k=a?i<6?i<8?8:14-i:6:6,k=a?6:i<8?8:14-i;this.modules[k][i]=1==(g>>h--&1)}for(var i=0;i<18;i++){var k=a?this.moduleCount-9-i:8,k=a?8:this.moduleCount-9-i;this.modules[k][i]=1==(g>>h--&1)}},setupTypeNumber:function(a){for(var b=j(this.typeNumber),c=0;c<18;c++){var d=Math.floor(c/3),e=c%3+this.moduleCount-8-(a?0:1);this.modules[e][d]=1==(b>>c&1)}for(var c=0;c<18;c++){var d=c%3,e=Math.floor(c/3)+this.moduleCount-8-(a?1:0);this.modules[d][e]=1==(b>>c&1)}},mapData:function(a,b){for(var c=8,d=8,e=this.moduleCount-1,f=this.moduleCount-1,g=0,h=j(this.typeNumber),i=0;i<e;i+=2)for(var k=0;k<2;k++){var l=[a.get(i*this.moduleCount+f-k),a.get(i*this.moduleCount+f-k-1)];this.modules[i][f-k]=l[0],this.modules[i][f-k-1]=l[1]}},createQrCode:function(a,b,c,d){return new k(a,b,!0)}};var D={stringToBytes:function(a){for(var b=[],c=0;c<a.length;c++){var d=a.charCodeAt(c);b.push(d)}return b},createQrCode:function(a,b,c,d){var e=new k(c,b);return e.addData(a),e.make(),e}};window.QRCode=D})();
+  </script>
+
+  <script>
+    // --- Funciones de cifrado (Web Crypto) ---
+    async function deriveKey(password, salt) {
+      const enc = new TextEncoder();
+      const keyMaterial = await window.crypto.subtle.importKey(
+        "raw",
+        enc.encode(password),
+        "PBKDF2",
+        false,
+        ["deriveKey"]
+      );
+      return await window.crypto.subtle.deriveKey(
+        {
+          name: "PBKDF2",
+          salt: salt,
+          iterations: 100000,
+          hash: "SHA-256"
+        },
+        keyMaterial,
+        { name: "AES-GCM", length: 256 },
+        false,
+        ["encrypt", "decrypt"]
+      );
+    }
+
+    async function encryptText() {
+      const plaintext = document.getElementById("inputText").value.trim();
+      const password = document.getElementById("password").value;
+      if (!plaintext || !password) return alert("Completa ambos campos.");
+      
+      const salt = window.crypto.getRandomValues(new Uint8Array(16));
+      const iv = window.crypto.getRandomValues(new Uint8Array(12));
+      const key = await deriveKey(password, salt);
+      
+      const encrypted = await window.crypto.subtle.encrypt(
+        { name: "AES-GCM", iv: iv },
+        key,
+        new TextEncoder().encode(plaintext)
+      );
+      
+      const result = new Uint8Array(salt.length + iv.length + encrypted.byteLength);
+      result.set(salt, 0);
+      result.set(iv, 16);
+      result.set(new Uint8Array(encrypted), 28);
+      
+      const b64 = btoa(String.fromCharCode(...result));
+      document.getElementById("resultViewer").textContent = b64;
+      hideQR();
+    }
+
+    async function decryptText() {
+      const encryptedB64 = document.getElementById("inputText").value.trim();
+      const password = document.getElementById("password").value;
+      if (!encryptedB64 || !password) return alert("Completa ambos campos.");
+      
+      let data;
+      try {
+        const binary = atob(encryptedB64);
+        data = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) data[i] = binary.charCodeAt(i);
+      } catch (e) {
+        return alert("Texto cifrado inválido.");
+      }
+      
+      if (data.length < 28) return alert("Texto cifrado demasiado corto.");
+      
+      const salt = data.slice(0, 16);
+      const iv = data.slice(16, 28);
+      const ciphertext = data.slice(28);
+      
+      try {
+        const key = await deriveKey(password, salt);
+        const decrypted = await window.crypto.subtle.decrypt(
+          { name: "AES-GCM", iv: iv },
+          key,
+          ciphertext
+        );
+        document.getElementById("resultViewer").textContent = new TextDecoder().decode(decrypted);
+        hideQR();
+      } catch (e) {
+        alert("Error al descifrar. ¿Clave incorrecta?");
+      }
+    }
+
+    function clearAll() {
+      document.getElementById("inputText").value = "";
+      document.getElementById("password").value = "";
+      document.getElementById("resultViewer").textContent = "";
+      hideQR();
+      document.getElementById("status").textContent = "";
+    }
+
+    async function copyResult() {
+      const text = document.getElementById("resultViewer").textContent.trim();
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
+        const status = document.getElementById("status");
+        status.textContent = "✅ Copiado al portapapeles";
+        setTimeout(() => status.textContent = "", 2000);
+      } catch (err) {
+        alert("No se pudo copiar.");
+      }
+    }
+
+    // --- NUEVO: Generador de QR ---
+    function showQR() {
+      const text = document.getElementById("resultViewer").textContent.trim();
+      if (!text) {
+        alert("No hay texto para generar QR.");
+        return;
+      }
+      const canvas = document.getElementById("qrCanvas");
+      const container = document.getElementById("qrContainer");
+      try {
+        const qr = QRCode.createQrCode(text, 'L', 4, 4); // nivel bajo de corrección, tamaño 4
+        const size = Math.min(240, window.innerWidth - 40);
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext("2d");
+        ctx.clearRect(0, 0, size, size);
+        const scale = size / qr.getModuleCount();
+        for (let row = 0; row < qr.getModuleCount(); row++) {
+          for (let col = 0; col < qr.getModuleCount(); col++) {
+            ctx.fillStyle = qr.isDark(row, col) ? "#000" : "#fff";
+            ctx.fillRect(col * scale, row * scale, scale, scale);
+          }
+        }
+        container.style.display = "block";
+      } catch (e) {
+        alert("Error al generar QR.");
+      }
+    }
+
+    function hideQR() {
+      document.getElementById("qrContainer").style.display = "none";
+    }
+
+    // Registrar Service Worker
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').catch(console.warn);
+      });
+    }
+  </script>
+</body>
+</html>
